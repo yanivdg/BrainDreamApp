@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherCAD 3D — AI Patent & 4K WebGL Visualization Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #060913;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .glass-panel {
+            background: rgba(11, 17, 32, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+        .blueprint-bg {
+            background-image:
+                linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: #1e293b;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0f172a;
+            margin-top: -5px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(71, 85, 105, 0.6);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.6);
+        }
+        .callout-pin {
+            transition: transform 0.15s ease, opacity 0.2s ease, border-color 0.2s ease;
+        }
+        .callout-pin:hover {
+            transform: translate(-50%, -50%) scale(1.12) !important;
+            z-index: 30;
+        }
+    </style>
+
+    <!-- Import Map for Three.js & Addons (ES Modules via jsDelivr) -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body class="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- TOP AEROSPACE CAD HEADER BAR -->
+    <header class="h-14 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 z-30">
+        <!-- Brand & Patent ID -->
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+                <svg class="w-4 h-4 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"></path>
+                </svg>
+            </div>
+            <div class="truncate">
+                <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm sm:text-base tracking-tight text-white">AetherCAD 3D</span>
+                    <span class="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">PATENT & 4K STUDIO</span>
+                </div>
+                <p id="header-patent-code" class="text-[10px] font-mono text-slate-400 truncate">DOCKET // US-2026-88412-A1 • READY</p>
+            </div>
+        </div>
+
+        <!-- Center Mode Switcher: Patent Architecture vs 4K Simulation -->
+        <div class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800 shrink-0">
+            <button id="btn-mode-patent" onclick="setViewMode('patent')" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition bg-sky-500 text-slate-950 shadow">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"></path></svg>
+                <span>1. Patent Architecture</span>
+            </button>
+            <button id="btn-mode-sim" onclick="setViewMode('simulation')" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition text-slate-300 hover:text-white">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span>2. 4K Hyperreal Sim</span>
+            </button>
+        </div>
+
+        <!-- Right Controls: Export Suite & Key Vault -->
+        <div class="flex items-center gap-2 shrink-0">
+            <!-- Export Dropdown Button -->
+            <div class="relative">
+                <button id="btn-export-menu" onclick="toggleExportDropdown()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition">
+                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <span class="hidden md:inline">Export CAD / Patent</span>
+                    <span class="md:hidden">Export</span>
+                </button>
+                <!-- Export Menu -->
+                <div id="export-dropdown" class="hidden absolute right-0 mt-2 w-64 rounded-2xl glass-panel border border-slate-700/90 shadow-2xl p-2 z-50 space-y-1">
+                    <div class="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-400">3D WebGL & CAD Meshes</div>
+                    <button onclick="exportGLB()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sky-500/15 text-xs text-slate-200 flex items-center justify-between group transition">
+                        <div>
+                            <div class="font-semibold text-sky-300 group-hover:text-sky-200">Download 3D Scene (.GLB)</div>
+                            <div class="text-[10px] text-slate-400">PBR materials, colors & assembly</div>
+                        </div>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">GLTF 2.0</span>
+                    </button>
+                    <button onclick="exportSTL()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-amber-500/15 text-xs text-slate-200 flex items-center justify-between group transition">
+                        <div>
+                            <div class="font-semibold text-amber-300 group-hover:text-amber-200">Download Prototype Mesh (.STL)</div>
+                            <div class="text-[10px] text-slate-400">Binary triangle mesh for 3D printing</div>
+                        </div>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">3D PRINT</span>
+                    </button>
+                    <div class="border-t border-slate-800 my-1"></div>
+                    <div class="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-400">Intellectual Property</div>
+                    <button onclick="exportPatentMarkdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-500/15 text-xs text-slate-200 flex items-center justify-between group transition">
+                        <div>
+                            <div class="font-semibold text-emerald-300 group-hover:text-emerald-200">Patent Specification (.MD)</div>
+                            <div class="text-[10px] text-slate-400">Abstract, BOM table & numbered claims</div>
+                        </div>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">DOC</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- API Key Vault Button -->
+            <button onclick="openApiModal()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition">
+                <span id="provider-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="header-provider-label" class="hidden sm:inline">Smart CAD Engine</span>
+                <span class="sm:hidden">Keys</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE: LEFT INVENTION STUDIO | CENTER 3D WEBGL | RIGHT PATENT & BOM -->
+    <main class="flex-1 flex flex-col lg:flex-row lg:overflow-hidden relative">
+
+        <!-- LEFT SIDEBAR: PROBLEM & SOLUTION SYNTHESIS -->
+        <aside class="w-full lg:w-80 xl:w-96 border-b lg:border-b-0 lg:border-r border-slate-800/90 bg-slate-950/75 p-4 flex flex-col gap-3.5 lg:overflow-y-auto shrink-0 z-20">
+            <!-- Quick Presets -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Engineering Presets</span>
+                    <span class="text-[10px] text-sky-400 font-mono">1-CLICK LOAD</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button onclick="loadPreset('water')" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-sky-400/40 text-left transition">
+                        <div class="text-[11px] font-semibold text-sky-300 truncate">Atmospheric</div>
+                        <div class="text-[10px] text-slate-400 truncate">MOF Harvester</div>
+                    </button>
+                    <button onclick="loadPreset('turbine')" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-amber-400/40 text-left transition">
+                        <div class="text-[11px] font-semibold text-amber-300 truncate">Micro-Turbine</div>
+                        <div class="text-[10px] text-slate-400 truncate">CO2 Supercritical</div>
+                    </button>
+                    <button onclick="loadPreset('acoustic')" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-emerald-400/40 text-left transition">
+                        <div class="text-[11px] font-semibold text-emerald-300 truncate">Acoustic Trap</div>
+                        <div class="text-[10px] text-slate-400 truncate">Phased Levitator</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Problem Input -->
+            <div>
+                <label for="input-problem" class="block text-xs font-semibold text-slate-200 mb-1">1. Technical Problem Statement</label>
+                <textarea id="input-problem" rows="3" placeholder="Describe the engineering bottleneck, inefficiency, or physical limitation..." class="w-full rounded-xl bg-slate-900/90 border border-slate-700/80 focus:border-sky-400 focus:outline-none p-2.5 text-xs text-slate-100 placeholder-slate-500 resize-none leading-relaxed">Arid desert regions suffer from severe freshwater scarcity where relative humidity drops below 18%, rendering conventional Peltier dew-point condensers energy-prohibitive.</textarea>
+            </div>
+
+            <!-- Solution / Invention Concept Input -->
+            <div>
+                <label for="input-solution" class="block text-xs font-semibold text-slate-200 mb-1">2. Proposed Invention & Mechanism</label>
+                <textarea id="input-solution" rows="4" placeholder="Describe your novel mechanism, sub-assemblies, materials, and energy flow..." class="w-full rounded-xl bg-slate-900/90 border border-slate-700/80 focus:border-sky-400 focus:outline-none p-2.5 text-xs text-slate-100 placeholder-slate-500 resize-none leading-relaxed">A solar-regenerative Metal-Organic Framework (MOF-303) rotary adsorption drum paired with a thermoelectric vapor compression condenser, titanium heat-pipe recuperator, and UV-C mineralized collection sump.</textarea>
+            </div>
+
+            <!-- Generate CTA -->
+            <button id="btn-generate" onclick="generatePatentArchitecture()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                <span id="btn-generate-text">Generate Patent & 3D Studio</span>
+            </button>
+
+            <!-- AI Provider Quick Select -->
+            <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-semibold text-slate-400">AI Synthesis Engine</span>
+                    <button onclick="openApiModal()" class="text-[11px] text-sky-400 hover:underline flex items-center gap-1">
+                        <span>Discover & Keys</span>
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </button>
+                </div>
+                <select id="quick-provider-select" onchange="syncProviderFromSelect(this.value)" class="w-full rounded-lg bg-slate-800 border border-slate-700 text-xs text-white px-2.5 py-1.5 focus:outline-none focus:border-sky-400">
+                    <option value="demo">Built-in Smart CAD Engine (No Key Needed)</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="groq">Groq Cloud</option>
+                    <option value="openai">OpenAI</option>
+                </select>
+                <!-- Active Model Selector -->
+                <div id="quick-model-wrapper" class="hidden space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-mono text-slate-400">ACTIVE MODEL</span>
+                        <span id="quick-model-status" class="text-[10px] font-mono text-emerald-400">READY</span>
+                    </div>
+                    <select id="quick-model-select" onchange="syncSelectedModel(this.value)" class="w-full rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-mono text-sky-300 px-2.5 py-1.5 focus:outline-none focus:border-sky-400">
+                    </select>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CENTER VIEWPORT: INTERACTIVE 3D WEBGL CANVAS & HUD -->
+        <section id="canvas-container" class="relative flex-1 min-h-[420px] lg:min-h-0 bg-slate-950 blueprint-bg overflow-hidden select-none">
+            <!-- Three.js WebGL Mount -->
+            <div id="webgl-mount" class="w-full h-full"></div>
+
+            <!-- 2D Projected Patent Callout Pins Overlay -->
+            <div id="callout-overlay" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+            <!-- Top-Left Canvas Telemetry HUD -->
+            <div class="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+                <div class="glass-panel px-3 py-2 rounded-xl border border-slate-700/70 pointer-events-auto max-w-md">
+                    <div class="flex items-center gap-2">
+                        <span id="hud-mode-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">BLUEPRINT // EXPLODED CAD</span>
+                        <span id="hud-poly-badge" class="text-[10px] font-mono text-slate-400">6 SUB-ASSEMBLIES</span>
+                    </div>
+                    <h1 id="hud-patent-title" class="text-xs sm:text-sm font-bold text-white mt-1 leading-snug">Solar-Regenerative MOF-303 Atmospheric Water Harvester</h1>
+                </div>
+
+                <!-- Right Camera & Render Quick Toggles -->
+                <div class="glass-panel p-1.5 rounded-xl border border-slate-700/70 flex items-center gap-1 pointer-events-auto">
+                    <button onclick="resetCameraView()" title="Reset Camera" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                    </button>
+                    <button id="btn-toggle-wireframe" onclick="toggleWireframe()" title="Toggle CAD Wireframe" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                    </button>
+                    <button id="btn-toggle-labels" onclick="toggleLabels()" title="Toggle Patent Callout Pins" class="p-2 rounded-lg bg-sky-500/20 text-sky-300 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
+                    </button>
+                    <button id="btn-toggle-orbit" onclick="toggleAutoOrbit()" title="Auto-Orbit Turntable" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading Synthesis Overlay -->
+            <div id="synthesis-loader" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm z-30 flex flex-col items-center justify-center p-6 text-center">
+                <div class="w-12 h-12 rounded-2xl border-2 border-sky-400 border-t-transparent animate-spin mb-3"></div>
+                <p id="loader-title" class="text-sm font-bold text-white">Synthesizing Patent Architecture & 3D Meshes...</p>
+                <p id="loader-subtitle" class="text-xs font-mono text-sky-300 mt-1">Generating parametric CAD primitives & claims</p>
+            </div>
+
+            <!-- Bottom Exploded View & Simulation Control Dock -->
+            <div class="absolute bottom-3 left-3 right-3 flex justify-center pointer-events-none">
+                <div class="glass-panel px-4 py-2.5 rounded-2xl border border-slate-700/80 shadow-xl flex flex-wrap items-center gap-4 pointer-events-auto max-w-xl w-full justify-between">
+                    <!-- Explode Slider -->
+                    <div class="flex items-center gap-3 flex-1 min-w-[180px]">
+                        <span class="text-[11px] font-mono text-slate-300 whitespace-nowrap">EXPLODE</span>
+                        <input id="slider-explode" type="range" min="0" max="100" value="65" oninput="onExplodeSlider(this.value)" class="flex-1">
+                        <span id="explode-value-label" class="text-[11px] font-mono text-sky-300 w-9 text-right">65%</span>
+                    </div>
+
+                    <!-- Play/Pause Kinematics -->
+                    <div class="flex items-center gap-2">
+                        <button id="btn-sim-play" onclick="toggleSimPlay()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-semibold text-white flex items-center gap-1.5 transition">
+                            <span id="sim-play-icon">❚❚</span>
+                            <span id="sim-play-text">Kinematics Active</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT SIDEBAR: BILL OF MATERIALS (BOM) & PATENT SPECIFICATION -->
+        <aside class="w-full lg:w-80 xl:w-96 border-t lg:border-t-0 lg:border-l border-slate-800/90 bg-slate-950/75 flex flex-col lg:overflow-hidden shrink-0 z-20">
+            <!-- Tabs -->
+            <div class="grid grid-cols-2 border-b border-slate-800 bg-slate-900/60 shrink-0">
+                <button id="tab-btn-bom" onclick="switchRightTab('bom')" class="py-2.5 text-xs font-semibold text-sky-300 border-b-2 border-sky-400 bg-sky-500/5 transition">
+                    Assembly BOM (<span id="bom-count">6</span>)
+                </button>
+                <button id="tab-btn-claims" onclick="switchRightTab('claims')" class="py-2.5 text-xs font-semibold text-slate-400 hover:text-white border-b-2 border-transparent transition">
+                    Patent Claims & Abstract
+                </button>
+            </div>
+
+            <!-- Tab 1: Bill of Materials (Interactive Part Inspector) -->
+            <div id="tab-panel-bom" class="p-3.5 space-y-2.5 overflow-y-auto flex-1">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Tab 2: Patent Abstract & Claims -->
+            <div id="tab-panel-claims" class="hidden p-4 space-y-4 overflow-y-auto flex-1">
+                <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-sky-400 mb-1">Patent Abstract</div>
+                    <p id="patent-abstract-text" class="text-xs text-slate-300 leading-relaxed"></p>
+                </div>
+                <div>
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-400 mb-2">Independent & Dependent Claims</div>
+                    <ol id="patent-claims-list" class="space-y-2.5 text-xs text-slate-300 list-decimal list-inside leading-relaxed"></ol>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- MULTI-PROVIDER AI API KEY CONFIGURATION & MODEL DISCOVERY MODAL -->
+    <div id="api-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-3 sm:p-4">
+        <div class="glass-panel w-full max-w-4xl max-h-[92vh] rounded-2xl border border-sky-400/30 shadow-2xl flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-700/60 flex items-center justify-between bg-slate-900/50">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-base font-bold text-white">AI Key Vault, Free Model Extractor & Health Checker</h3>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LIVE PING DIAGNOSTICS</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5">Extract available free-tier models directly from provider APIs and verify working status + latency.</p>
+                </div>
+                <button onclick="closeApiModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- Modal Body: Two-Column Grid on Desktop -->
+            <div class="p-5 overflow-y-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+                <!-- Left Column (5 cols): API Keys & Provider Triggers -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Active Synthesis Provider</label>
+                        <select id="modal-provider-select" onchange="onModalProviderChange(this.value)" class="w-full rounded-xl bg-slate-900 border border-slate-700 text-xs text-white px-3 py-2.5 focus:outline-none focus:border-sky-400">
+                            <option value="demo">Built-in Smart CAD Engine (Instant / No API Key)</option>
+                            <option value="gemini">Google Gemini</option>
+                            <option value="groq">Groq Cloud</option>
+                            <option value="openai">OpenAI</option>
+                        </select>
+                    </div>
+
+                    <!-- Gemini Key Card -->
+                    <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+                        <div class="flex justify-between items-center text-xs">
+                            <label class="font-semibold text-sky-300">Google Gemini API Key</label>
+                            <span class="text-[10px] font-mono text-slate-500">aistudio.google.com</span>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <input id="key-gemini" type="password" placeholder="AIzaSy..." class="flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none font-mono">
+                            <button onclick="discoverAndVerifyProvider('gemini')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/40 text-[11px] font-semibold whitespace-nowrap transition">
+                                Discover & Verify
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Groq Key Card -->
+                    <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+                        <div class="flex justify-between items-center text-xs">
+                            <label class="font-semibold text-amber-300">Groq Cloud API Key</label>
+                            <span class="text-[10px] font-mono text-slate-500">console.groq.com</span>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <input id="key-groq" type="password" placeholder="gsk_..." class="flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none font-mono">
+                            <button onclick="discoverAndVerifyProvider('groq')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-[11px] font-semibold whitespace-nowrap transition">
+                                Discover & Verify
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- OpenAI Key Card -->
+                    <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+                        <div class="flex justify-between items-center text-xs">
+                            <label class="font-semibold text-emerald-300">OpenAI API Key</label>
+                            <span class="text-[10px] font-mono text-slate-500">platform.openai.com</span>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <input id="key-openai" type="password" placeholder="sk-..." class="flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none font-mono">
+                            <button onclick="discoverAndVerifyProvider('openai')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 text-[11px] font-semibold whitespace-nowrap transition">
+                                Discover & Verify
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Scan All Configured Keys -->
+                    <button id="btn-scan-all" onclick="scanAllConfiguredProviders()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-400/40 text-xs font-semibold flex items-center justify-center gap-2 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                        <span>Scan & Verify All Configured Keys</span>
+                    </button>
+
+                    <!-- Storage Security Mode Toggle (Session Only vs Remember Keys) -->
+                    <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-700/80 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                                <span>Key Storage Mode</span>
+                            </span>
+                            <span id="storage-mode-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">SESSION ONLY</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-slate-950 border border-slate-800">
+                            <button type="button" id="btn-storage-session" onclick="setStorageMode('session')" class="py-1.5 px-2 rounded-md text-[11px] font-semibold transition bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                                Session Only
+                            </button>
+                            <button type="button" id="btn-storage-local" onclick="setStorageMode('local')" class="py-1.5 px-2 rounded-md text-[11px] font-semibold transition text-slate-400 hover:text-white">
+                                Remember Keys
+                            </button>
+                        </div>
+                        <p id="storage-mode-desc" class="text-[10px] text-slate-400 leading-relaxed">
+                            Safe default: Keys stay in <code class="text-emerald-300">sessionStorage</code> and wipe automatically when you close this browser tab.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Column (7 cols): Live Model Discovery & Health Diagnostics -->
+                <div class="lg:col-span-7 flex flex-col bg-slate-950/75 rounded-2xl border border-slate-800 overflow-hidden min-h-[340px]">
+                    <!-- Discovery Toolbar & Filters -->
+                    <div class="p-3 border-b border-slate-800 bg-slate-900/70 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-white">Discovered Models</span>
+                            <span id="discovery-count-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-sky-300">0 models</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer bg-slate-800/80 px-2 py-1 rounded-lg border border-slate-700">
+                                <input id="filter-free-only" type="checkbox" checked onchange="renderDiscoveredModelsList()" class="rounded text-sky-500 focus:ring-0">
+                                <span>Free / Lightweight Only</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer bg-slate-800/80 px-2 py-1 rounded-lg border border-slate-700">
+                                <input id="filter-working-only" type="checkbox" onchange="renderDiscoveredModelsList()" class="rounded text-emerald-500 focus:ring-0">
+                                <span>Working Only</span>
+                            </label>
+                            <button id="btn-test-all-listed" onclick="testAllVisibleModels()" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 text-[11px] font-semibold transition">
+                                Test Working Status
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Status Banner -->
+                    <div id="discovery-status-bar" class="px-3 py-1.5 bg-slate-900/40 border-b border-slate-800/80 text-[11px] font-mono text-slate-400 flex items-center justify-between">
+                        <span id="discovery-status-text">Enter an API key and click "Discover & Verify" to extract models.</span>
+                    </div>
+
+                    <!-- Discovered Models Scrollable List -->
+                    <div id="discovered-models-list" class="p-3 overflow-y-auto flex-1 space-y-2 max-h-[340px]">
+                        <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
+                            <svg class="w-8 h-8 mb-2 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                            <p class="text-xs font-medium text-slate-400">No models scanned yet</p>
+                            <p class="text-[11px] mt-1">Click "Discover & Verify" next to Gemini, Groq, or OpenAI to list free-tier models and run live API key health checks.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-3.5 border-t border-slate-700/60 bg-slate-900/50 flex flex-wrap items-center justify-between gap-2">
+                <div class="text-[11px] text-slate-400">
+                    Selected Active Model: <span id="modal-active-model-label" class="font-mono text-sky-300 font-semibold">Built-in CAD Engine</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="clearApiKeys()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/15 border border-rose-500/30 transition">Clear All Keys</button>
+                    <button onclick="saveApiSettings()" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition shadow-lg shadow-sky-500/20">Save & Activate</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION BANNER -->
+    <div id="toast-banner" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+        <div class="glass-panel px-4 py-2.5 rounded-xl border border-sky-400/40 shadow-2xl text-xs font-medium text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            <span id="toast-message">Notification</span>
+        </div>
+    </div>
+
+    <!-- MAIN APPLICATION & THREE.JS WEBGL ENGINE SCRIPT -->
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+        import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+        import { STLExporter } from 'three/addons/exporters/STLExporter.js';
+
+        // =========================================================================
+        // 1. GLOBAL STATE, NOVEMBER 2026 MODEL DEFAULTS & CONFIGURABLE KEY VAULT
+        // =========================================================================
+        const DEFAULT_MODELS = {
+            gemini: 'gemini-3.5-flash-lite',
+            groq: 'openai/gpt-oss-120b',
+            openai: 'gpt-4.1-mini'
+        };
+
+        const VAULT_STORAGE = {
+            getMode() {
+                return localStorage.getItem('aether_storage_mode') || 'session';
+            },
+            getEngine(mode = this.getMode()) {
+                return mode === 'local' ? localStorage : sessionStorage;
+            },
+            getKey(provider) {
+                const mode = this.getMode();
+                const primary = this.getEngine(mode).getItem(`aether_key_${provider}`);
+                if (primary) return primary;
+                return sessionStorage.getItem(`aether_key_${provider}`) || localStorage.getItem(`aether_key_${provider}`) || '';
+            },
+            setKey(provider, value) {
+                const mode = this.getMode();
+                if (!value) {
+                    sessionStorage.removeItem(`aether_key_${provider}`);
+                    localStorage.removeItem(`aether_key_${provider}`);
+                    return;
+                }
+                if (mode === 'local') {
+                    localStorage.setItem(`aether_key_${provider}`, value);
+                    sessionStorage.removeItem(`aether_key_${provider}`);
+                } else {
+                    sessionStorage.setItem(`aether_key_${provider}`, value);
+                    localStorage.removeItem(`aether_key_${provider}`);
+                }
+            },
+            clearAllKeys() {
+                ['gemini', 'groq', 'openai'].forEach(p => {
+                    sessionStorage.removeItem(`aether_key_${p}`);
+                    localStorage.removeItem(`aether_key_${p}`);
+                });
+            }
+        };
+
+        // Migrate retired Gemini 2.5 defaults if stored from earlier sessions
+        const savedModels = JSON.parse(localStorage.getItem('aether_selected_models') || 'null') || { ...DEFAULT_MODELS };
+        if (savedModels.gemini && (savedModels.gemini.includes('2.5') || savedModels.gemini.includes('2.0'))) {
+            savedModels.gemini = DEFAULT_MODELS.gemini;
+        }
+
+        const APP_STATE = {
+            viewMode: 'patent',
+            storageMode: VAULT_STORAGE.getMode(),
+            provider: localStorage.getItem('aether_provider') || 'demo',
+            keys: {
+                gemini: VAULT_STORAGE.getKey('gemini'),
+                groq: VAULT_STORAGE.getKey('groq'),
+                openai: VAULT_STORAGE.getKey('openai')
+            },
+            selectedModels: savedModels,
+            discoveredModels: JSON.parse(localStorage.getItem('aether_discovered_models') || 'null') || {
+                gemini: [],
+                groq: [],
+                openai: []
+            },
+            activeDiscoveryProvider: 'gemini',
+            explodeFactor: 0.65,
+            targetExplodeFactor: 0.65,
+            wireframe: false,
+            showLabels: true,
+            simPlaying: true,
+            autoOrbit: false,
+            selectedPartIndex: -1,
+            currentPatentData: null
+        };
+
+        // =========================================================================
+        // 2. BUILT-IN CURATED ENGINEERING PRESETS (OFFLINE / INSTANT CAD ENGINE)
+        // =========================================================================
+        const PATENT_PRESETS = {
+            water: {
+                docket: 'US-2026-88412-A1',
+                title: 'Solar-Regenerative MOF-303 Atmospheric Water Harvester',
+                abstract: 'An autonomous atmospheric water extraction apparatus utilizing a segmented Metal-Organic Framework (MOF-303) rotary adsorption drum coupled to a parabolic solar thermal desorption manifold, titanium micro-channel vapor recuperator, and UV-C mineralized potable collection sump.',
+                claims: [
+                    'An atmospheric water harvesting system comprising a cylindrical porous rotor coated with zirconium-based MOF-303 crystals configured to adsorb water vapor at relative humidities below 18%.',
+                    'The system of claim 1, further comprising a thermally isolated solar-heated desorption sector operating at 85°C to release bound vapor into a closed-loop titanium condenser.',
+                    'The system of claim 2, wherein latent heat of condensation is recovered via a counter-flow heat-pipe array to pre-warm incoming ambient air.',
+                    'A mineralized collection reservoir incorporating 275nm UV-C LED sterilization and magnesium-calcium ion enrichment cartridges.'
+                ],
+                parts: [
+                    { code: 'P-01', name: 'Optical Borosilicate Solar Concentrator Dome', material: 'optical_glass', shape: 'dome', dims: [2.2, 1.1, 2.2], basePos: [0, 2.2, 0], explodeVec: [0, 1.8, 0], anim: 'pulse', function: 'Focuses solar IR radiation onto the upper desorption sector while sealing vapor.' },
+                    { code: 'P-02', name: 'MOF-303 Honeycomb Adsorption Rotor', material: 'copper_coil', shape: 'cylinder', dims: [1.55, 0.85, 1.55], basePos: [0, 1.15, 0], explodeVec: [0, 0.9, 0], anim: 'spin_y', function: 'High-surface-area hygroscopic core capturing atmospheric water molecules.' },
+                    { code: 'P-03', name: 'Inductive Thermal Desorption Ring', material: 'emissive_amber', shape: 'torus', dims: [1.75, 0.14, 32], basePos: [0, 1.15, 0], explodeVec: [1.4, 0.9, 0], anim: 'pulse', function: 'Delivers localized thermal desorption energy to release pure water vapor.' },
+                    { code: 'P-04', name: 'Titanium Micro-Channel Condenser Array', material: 'brushed_titanium', shape: 'cylinder', dims: [1.65, 0.65, 1.65], basePos: [0, 0.15, 0], explodeVec: [0, 0.0, 0], anim: 'none', function: 'Rapidly cools saturated vapor below dew point with passive radiative fins.' },
+                    { code: 'P-05', name: 'UV-C Sterilization & Ionizer Core', material: 'emissive_cyan', shape: 'sphere', dims: [0.55, 24, 24], basePos: [0, -0.55, 0], explodeVec: [0, -0.7, 0], anim: 'pulse', function: 'Eliminates pathogens and balances mineral content in harvested condensate.' },
+                    { code: 'P-06', name: 'Anodized Alloy Collection Sump & Base', material: 'dark_alloy', shape: 'cylinder', dims: [2.05, 0.55, 2.05], basePos: [0, -1.25, 0], explodeVec: [0, -1.4, 0], anim: 'none', function: 'Insulated potable water storage tank with ultrasonic level telemetry.' }
+                ]
+            },
+            turbine: {
+                docket: 'EP-2026-41907-B1',
+                title: 'Closed-Loop Supercritical CO2 Radial Micro-Turbine Generator',
+                abstract: 'A compact, high-power-density Brayton cycle power generation assembly employing supercritical carbon dioxide (sCO2) within a hermetically sealed magnetic-bearing turbine housing, printed-circuit recuperator, and axial permanent-magnet alternator.',
+                claims: [
+                    'A supercritical CO2 power turbine comprising a monolithic Inconel radial-inflow impeller levitated on active homopolar magnetic bearings.',
+                    'The turbine of claim 1, integrated coaxially with a high-speed Halbach-array permanent magnet generator cooled by bleed sCO2 flow.',
+                    'A diffusion-bonded micro-channel recuperator recovering 92% of exhaust thermal energy prior to primary heat addition.'
+                ],
+                parts: [
+                    { code: 'P-01', name: 'Inconel Pressure Containment Shroud', material: 'optical_glass', shape: 'cylinder', dims: [1.9, 2.8, 1.9], basePos: [0, 0.2, 0], explodeVec: [0, 1.7, 0], anim: 'none', function: 'Maintains 20 MPa supercritical operating pressure envelope.' },
+                    { code: 'P-02', name: 'Radial-Inflow sCO2 Impeller Rotor', material: 'brushed_titanium', shape: 'cylinder', dims: [1.25, 0.55, 1.25], basePos: [0, 1.05, 0], explodeVec: [0, 0.85, 0], anim: 'spin_y', function: 'Expands supercritical fluid at 65,000 RPM to extract shaft torque.' },
+                    { code: 'P-03', name: 'Active Homopolar Magnetic Bearing Stator', material: 'emissive_cyan', shape: 'torus', dims: [1.35, 0.16, 32], basePos: [0, 0.4, 0], explodeVec: [-1.4, 0.2, 0], anim: 'pulse', function: 'Frictionless electromagnetic rotor levitation eliminating lubrication oil.' },
+                    { code: 'P-04', name: 'Halbach Permanent-Magnet Alternator Core', material: 'copper_coil', shape: 'cylinder', dims: [1.3, 0.85, 1.3], basePos: [0, -0.35, 0], explodeVec: [0, -0.4, 0], anim: 'spin_y', function: 'Converts high-speed mechanical shaft rotation into 3-phase electric power.' },
+                    { code: 'P-05', name: 'Printed-Circuit Heat Recuperator Manifold', material: 'dark_alloy', shape: 'box', dims: [2.1, 0.65, 2.1], basePos: [0, -1.25, 0], explodeVec: [0, -1.3, 0], anim: 'none', function: 'Counter-flow thermal exchange boosting overall cycle efficiency above 48%.' }
+                ]
+            },
+            acoustic: {
+                docket: 'WO-2026-10934-A2',
+                title: 'Multi-Axis Phased Ultrasonic Acoustic Levitation & Manipulation Trap',
+                abstract: 'A contactless containerless material processing chamber utilizing opposing hemispherical phased arrays of 40 kHz piezoelectric transducers to synthesize programmable standing-wave acoustic pressure nodes capable of levitating and rotating dense droplets in mid-air.',
+                claims: [
+                    'An acoustic levitation apparatus comprising upper and lower opposing concave transducer matrices driven by FPGA-synchronized phase delays.',
+                    'The apparatus of claim 1, generating a localized Bessel-beam acoustic vortex trap for contactless rotation and coalescence of liquid reagents.',
+                    'An integrated optical interferometry ring monitoring levitated sample oscillation frequency and surface tension in real time.'
+                ],
+                parts: [
+                    { code: 'P-01', name: 'Upper Phased-Array Transducer Dome', material: 'dark_alloy', shape: 'dome', dims: [1.95, 0.9, 1.95], basePos: [0, 1.65, 0], explodeVec: [0, 1.4, 0], anim: 'none', function: 'Houses 64 independently phased 40 kHz ultrasonic emitters.' },
+                    { code: 'P-02', name: 'Standing-Wave Acoustic Pressure Field', material: 'emissive_cyan', shape: 'torus', dims: [1.25, 0.1, 32], basePos: [0, 0.65, 0], explodeVec: [0, 0.45, 0], anim: 'pulse', function: 'High-intensity ultrasonic focal zone stabilizing the levitated target.' },
+                    { code: 'P-03', name: 'Levitated Specimen Vortex Node', material: 'emissive_amber', shape: 'sphere', dims: [0.38, 24, 24], basePos: [0, 0.15, 0], explodeVec: [0, 0.0, 0], anim: 'float', function: 'Containerless liquid/solid payload suspended at acoustic pressure minimum.' },
+                    { code: 'P-04', name: 'Optical Interferometry Metrology Ring', material: 'optical_glass', shape: 'torus', dims: [1.75, 0.15, 32], basePos: [0, 0.15, 0], explodeVec: [1.5, 0.0, 0], anim: 'spin_y', function: 'Laser telemetry ring tracking 3D droplet position and harmonic resonance.' },
+                    { code: 'P-05', name: 'Lower Reflector & FPGA Driver Base', material: 'brushed_titanium', shape: 'cylinder', dims: [2.05, 0.65, 2.05], basePos: [0, -1.25, 0], explodeVec: [0, -1.2, 0], anim: 'none', function: 'Phase-locked signal synthesizer and anodized structural chassis.' }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 3. THREE.JS WEBGL SCENE, PBR MATERIALS, BLOOM & ANIMATION LOOP
+        // =========================================================================
+        let scene, camera, renderer, controls, composer, bloomPass;
+        let assemblyGroup, gridHelper, particleSystem;
+        let partMeshes = [];
+        const clock = new THREE.Clock();
+
+        function initThreeJS() {
+            const container = document.getElementById('webgl-mount');
+            const width = container.clientWidth || 800;
+            const height = container.clientHeight || 520;
+
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+            camera.position.set(5.4, 3.8, 6.2);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            container.appendChild(renderer.domElement);
+
+            // Studio Environment Reflections for PBR Metals & Glass
+            const pmremGenerator = new THREE.PMREMGenerator(renderer);
+            scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+
+            // OrbitControls
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.minDistance = 2.5;
+            controls.maxDistance = 18;
+
+            // Studio Lighting Rig
+            const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.65);
+            scene.add(ambientLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+            keyLight.position.set(6, 10, 7);
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.6);
+            rimLight.position.set(-7, 4, -6);
+            scene.add(rimLight);
+
+            // Technical CAD Blueprint Grid
+            gridHelper = new THREE.GridHelper(12, 24, 0x38bdf8, 0x1e293b);
+            gridHelper.position.y = -2.1;
+            gridHelper.material.transparent = true;
+            gridHelper.material.opacity = 0.35;
+            scene.add(gridHelper);
+
+            // Root Assembly Container
+            assemblyGroup = new THREE.Group();
+            scene.add(assemblyGroup);
+
+            // Ambient Energy / Flow Particles
+            createParticleField();
+
+            // Post-Processing Composer + UnrealBloomPass (for 4K Sim Mode)
+            composer = new EffectComposer(renderer);
+            const renderPass = new RenderPass(scene, camera);
+            composer.addPass(renderPass);
+
+            bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.35, 0.4, 0.85);
+            composer.addPass(bloomPass);
+
+            const outputPass = new OutputPass();
+            composer.addPass(outputPass);
+
+            window.addEventListener('resize', onWindowResize);
+            animate();
+        }
+
+        function createParticleField() {
+            const count = 140;
+            const positions = new Float32Array(count * 3);
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 0.4 + Math.random() * 1.9;
+                positions[i * 3] = Math.cos(angle) * radius;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 4.2;
+                positions[i * 3 + 2] = Math.sin(angle) * radius;
+            }
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const mat = new THREE.PointsMaterial({
+                color: 0x38bdf8,
+                size: 0.045,
+                transparent: true,
+                opacity: 0.55
+            });
+            particleSystem = new THREE.Points(geom, mat);
+            scene.add(particleSystem);
+        }
+
+        function getPBRMaterial(matKey, isBlueprint) {
+            const palette = {
+                brushed_titanium: { color: 0xcbd5e1, metalness: 0.88, roughness: 0.24 },
+                dark_alloy:       { color: 0x334155, metalness: 0.82, roughness: 0.32 },
+                copper_coil:      { color: 0xd97706, metalness: 0.90, roughness: 0.22 },
+                optical_glass:    { color: 0x7dd3fc, metalness: 0.1,  roughness: 0.08, transparent: true, opacity: 0.36 },
+                emissive_cyan:    { color: 0x38bdf8, metalness: 0.2,  roughness: 0.2, emissive: 0x0284c7, emissiveIntensity: isBlueprint ? 0.6 : 1.8 },
+                emissive_amber:   { color: 0xf59e0b, metalness: 0.2,  roughness: 0.2, emissive: 0xd97706, emissiveIntensity: isBlueprint ? 0.6 : 1.7 }
+            };
+            const cfg = palette[matKey] || palette.brushed_titanium;
+            return new THREE.MeshStandardMaterial({
+                color: cfg.color,
+                metalness: cfg.metalness,
+                roughness: cfg.roughness,
+                transparent: Boolean(cfg.transparent),
+                opacity: cfg.opacity !== undefined ? cfg.opacity : 1.0,
+                emissive: cfg.emissive || 0x000000,
+                emissiveIntensity: cfg.emissiveIntensity || 0,
+                wireframe: APP_STATE.wireframe
+            });
+        }
+
+        function buildGeometryFromSpec(shape, dims) {
+            const d = Array.isArray(dims) && dims.length >= 3 ? dims : [1.4, 0.6, 1.4];
+            switch (shape) {
+                case 'dome':
+                    return new THREE.SphereGeometry(d[0] * 0.65, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.52);
+                case 'sphere':
+                    return new THREE.SphereGeometry(d[0], 32, 24);
+                case 'torus':
+                    return new THREE.TorusGeometry(d[0] * 0.72, Math.max(0.06, d[1]), 20, 48);
+                case 'box':
+                    return new THREE.BoxGeometry(d[0], d[1], d[2]);
+                case 'cone':
+                    return new THREE.ConeGeometry(d[0] * 0.7, d[1], 32);
+                case 'cylinder':
+                default:
+                    return new THREE.CylinderGeometry(d[0] * 0.68, d[2] * 0.68, d[1], 36);
+            }
+        }
+
+        function renderPatentAssembly(patentData) {
+            APP_STATE.currentPatentData = patentData;
+
+            // Clear old meshes
+            while (assemblyGroup.children.length > 0) {
+                const child = assemblyGroup.children[0];
+                assemblyGroup.remove(child);
+            }
+            partMeshes = [];
+
+            const isBlueprint = APP_STATE.viewMode === 'patent';
+            const parts = patentData.parts || [];
+
+            parts.forEach((part, idx) => {
+                const geom = buildGeometryFromSpec(part.shape, part.dims);
+                const mat = getPBRMaterial(part.material, isBlueprint);
+                const mesh = new THREE.Mesh(geom, mat);
+
+                // Add subtle CAD edge lines in Blueprint mode
+                const edges = new THREE.EdgesGeometry(geom, 28);
+                const lineMat = new THREE.LineBasicMaterial({
+                    color: 0x38bdf8,
+                    transparent: true,
+                    opacity: isBlueprint ? 0.32 : 0.04
+                });
+                const wireframeOverlay = new THREE.LineSegments(edges, lineMat);
+                mesh.add(wireframeOverlay);
+
+                mesh.userData = {
+                    index: idx,
+                    part,
+                    wireframeOverlay
+                };
+
+                assemblyGroup.add(mesh);
+                partMeshes.push(mesh);
+            });
+
+            updateMetadataUI(patentData);
+            rebuildCalloutPins(parts);
+        }
+
+        function rebuildCalloutPins(parts) {
+            const overlay = document.getElementById('callout-overlay');
+            overlay.innerHTML = '';
+            parts.forEach((part, idx) => {
+                const pin = document.createElement('button');
+                pin.id = `callout-pin-${idx}`;
+                pin.onclick = () => selectPart(idx);
+                pin.className = 'callout-pin pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-slate-950/90 border border-sky-400/70 text-[10px] font-mono font-bold text-sky-300 shadow-lg flex items-center gap-1';
+                pin.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span><span>${part.code || 'P-0' + (idx + 1)}</span>`;
+                overlay.appendChild(pin);
+            });
+        }
+
+        function updateProjectedPins() {
+            const overlay = document.getElementById('callout-overlay');
+            if (!APP_STATE.showLabels || partMeshes.length === 0) {
+                overlay.style.display = 'none';
+                return;
+            }
+            overlay.style.display = 'block';
+
+            const container = document.getElementById('webgl-mount');
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            const tempVec = new THREE.Vector3();
+
+            partMeshes.forEach((mesh, idx) => {
+                const pin = document.getElementById(`callout-pin-${idx}`);
+                if (!pin) return;
+
+                mesh.getWorldPosition(tempVec);
+                tempVec.x += 0.65;
+                tempVec.project(camera);
+
+                const isBehind = tempVec.z > 1;
+                if (isBehind) {
+                    pin.style.opacity = '0';
+                } else {
+                    const x = (tempVec.x * 0.5 + 0.5) * w;
+                    const y = (-(tempVec.y * 0.5) + 0.5) * h;
+                    pin.style.left = `${x}px`;
+                    pin.style.top = `${y}px`;
+                    pin.style.opacity = APP_STATE.selectedPartIndex === idx ? '1' : '0.88';
+                    pin.style.borderColor = APP_STATE.selectedPartIndex === idx ? '#fbbf24' : 'rgba(56, 189, 248, 0.7)';
+                }
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            const elapsed = clock.getElapsedTime();
+
+            // Smoothly interpolate explode factor
+            APP_STATE.explodeFactor += (APP_STATE.targetExplodeFactor - APP_STATE.explodeFactor) * 0.1;
+
+            partMeshes.forEach((mesh, idx) => {
+                const p = mesh.userData.part;
+                const bp = p.basePos || [0, 0, 0];
+                const ev = p.explodeVec || [0, 0, 0];
+                const f = APP_STATE.explodeFactor;
+
+                let floatOffset = 0;
+                if (APP_STATE.simPlaying) {
+                    if (p.anim === 'spin_y') {
+                        mesh.rotation.y += delta * (APP_STATE.viewMode === 'simulation' ? 2.4 : 0.7);
+                    } else if (p.anim === 'float') {
+                        floatOffset = Math.sin(elapsed * 3.0 + idx) * 0.14;
+                    } else if (p.anim === 'pulse' && mesh.material.emissiveIntensity !== undefined) {
+                        const baseGlow = APP_STATE.viewMode === 'simulation' ? 1.75 : 0.55;
+                        mesh.material.emissiveIntensity = baseGlow + Math.sin(elapsed * 4.0 + idx) * 0.45;
+                    }
+                }
+
+                mesh.position.set(
+                    bp[0] + ev[0] * f,
+                    bp[1] + ev[1] * f + floatOffset,
+                    bp[2] + ev[2] * f
+                );
+            });
+
+            if (particleSystem && APP_STATE.simPlaying) {
+                particleSystem.rotation.y += delta * 0.22;
+                particleSystem.visible = APP_STATE.viewMode === 'simulation';
+            } else if (particleSystem) {
+                particleSystem.visible = false;
+            }
+
+            controls.autoRotate = APP_STATE.autoOrbit;
+            controls.autoRotateSpeed = 1.4;
+            controls.update();
+
+            updateProjectedPins();
+            composer.render();
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('webgl-mount');
+            if (!container) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+            composer.setSize(w, h);
+        }
+
+        // =========================================================================
+        // 4. VIEWPORT CONTROLS & PATENT INSPECTOR UI
+        // =========================================================================
+        window.setViewMode = function(mode) {
+            APP_STATE.viewMode = mode;
+            const btnPatent = document.getElementById('btn-mode-patent');
+            const btnSim = document.getElementById('btn-mode-sim');
+            const hudBadge = document.getElementById('hud-mode-badge');
+
+            if (mode === 'patent') {
+                btnPatent.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition bg-sky-500 text-slate-950 shadow';
+                btnSim.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition text-slate-300 hover:text-white';
+                hudBadge.textContent = 'BLUEPRINT // EXPLODED CAD';
+                hudBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30';
+                APP_STATE.targetExplodeFactor = 0.65;
+                document.getElementById('slider-explode').value = 65;
+                document.getElementById('explode-value-label').textContent = '65%';
+                bloomPass.strength = 0.25;
+                gridHelper.visible = true;
+            } else {
+                btnSim.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition bg-amber-400 text-slate-950 shadow';
+                btnPatent.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition text-slate-300 hover:text-white';
+                hudBadge.textContent = '4K PBR // HYPERREAL SIMULATION';
+                hudBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30';
+                APP_STATE.targetExplodeFactor = 0.0;
+                document.getElementById('slider-explode').value = 0;
+                document.getElementById('explode-value-label').textContent = '0%';
+                bloomPass.strength = 0.72;
+                gridHelper.visible = false;
+            }
+
+            if (APP_STATE.currentPatentData) {
+                renderPatentAssembly(APP_STATE.currentPatentData);
+            }
+        };
+
+        window.onExplodeSlider = function(val) {
+            const num = parseInt(val, 10) || 0;
+            APP_STATE.targetExplodeFactor = num / 100;
+            document.getElementById('explode-value-label').textContent = `${num}%`;
+        };
+
+        window.toggleWireframe = function() {
+            APP_STATE.wireframe = !APP_STATE.wireframe;
+            const btn = document.getElementById('btn-toggle-wireframe');
+            btn.className = APP_STATE.wireframe
+                ? 'p-2 rounded-lg bg-sky-500/20 text-sky-300 transition'
+                : 'p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition';
+            partMeshes.forEach(m => {
+                m.material.wireframe = APP_STATE.wireframe;
+            });
+        };
+
+        window.toggleLabels = function() {
+            APP_STATE.showLabels = !APP_STATE.showLabels;
+            const btn = document.getElementById('btn-toggle-labels');
+            btn.className = APP_STATE.showLabels
+                ? 'p-2 rounded-lg bg-sky-500/20 text-sky-300 transition'
+                : 'p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition';
+        };
+
+        window.toggleAutoOrbit = function() {
+            APP_STATE.autoOrbit = !APP_STATE.autoOrbit;
+            const btn = document.getElementById('btn-toggle-orbit');
+            btn.className = APP_STATE.autoOrbit
+                ? 'p-2 rounded-lg bg-sky-500/20 text-sky-300 transition'
+                : 'p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition';
+        };
+
+        window.toggleSimPlay = function() {
+            APP_STATE.simPlaying = !APP_STATE.simPlaying;
+            document.getElementById('sim-play-icon').textContent = APP_STATE.simPlaying ? '❚❚' : '▶';
+            document.getElementById('sim-play-text').textContent = APP_STATE.simPlaying ? 'Kinematics Active' : 'Paused';
+        };
+
+        window.resetCameraView = function() {
+            camera.position.set(5.4, 3.8, 6.2);
+            controls.target.set(0, 0, 0);
+            controls.update();
+        };
+
+        window.switchRightTab = function(tab) {
+            const isBom = tab === 'bom';
+            document.getElementById('tab-panel-bom').classList.toggle('hidden', !isBom);
+            document.getElementById('tab-panel-claims').classList.toggle('hidden', isBom);
+            document.getElementById('tab-btn-bom').className = isBom
+                ? 'py-2.5 text-xs font-semibold text-sky-300 border-b-2 border-sky-400 bg-sky-500/5 transition'
+                : 'py-2.5 text-xs font-semibold text-slate-400 hover:text-white border-b-2 border-transparent transition';
+            document.getElementById('tab-btn-claims').className = !isBom
+                ? 'py-2.5 text-xs font-semibold text-sky-300 border-b-2 border-sky-400 bg-sky-500/5 transition'
+                : 'py-2.5 text-xs font-semibold text-slate-400 hover:text-white border-b-2 border-transparent transition';
+        };
+
+        window.selectPart = function(idx) {
+            APP_STATE.selectedPartIndex = APP_STATE.selectedPartIndex === idx ? -1 : idx;
+            partMeshes.forEach((m, i) => {
+                if (m.userData.wireframeOverlay) {
+                    m.userData.wireframeOverlay.material.color.setHex(i === APP_STATE.selectedPartIndex ? 0xfbbf24 : 0x38bdf8);
+                    m.userData.wireframeOverlay.material.opacity = i === APP_STATE.selectedPartIndex ? 0.9 : 0.25;
+                }
+            });
+            if (APP_STATE.currentPatentData) {
+                renderBOMList(APP_STATE.currentPatentData.parts);
+            }
+        };
+
+        function updateMetadataUI(data) {
+            document.getElementById('header-patent-code').textContent = `DOCKET // ${data.docket || 'US-2026-PAT-01'} • VERIFIED`;
+            document.getElementById('hud-patent-title').textContent = data.title;
+            document.getElementById('hud-poly-badge').textContent = `${data.parts.length} SUB-ASSEMBLIES`;
+            document.getElementById('bom-count').textContent = data.parts.length;
+            document.getElementById('patent-abstract-text').textContent = data.abstract;
+
+            const claimsList = document.getElementById('patent-claims-list');
+            claimsList.innerHTML = '';
+            (data.claims || []).forEach(c => {
+                const li = document.createElement('li');
+                li.className = 'p-2.5 rounded-xl bg-slate-900/75 border border-slate-800/90';
+                li.textContent = c;
+                claimsList.appendChild(li);
+            });
+
+            renderBOMList(data.parts);
+        }
+
+        function renderBOMList(parts) {
+            const container = document.getElementById('tab-panel-bom');
+            container.innerHTML = '';
+            parts.forEach((part, idx) => {
+                const isSelected = APP_STATE.selectedPartIndex === idx;
+                const card = document.createElement('div');
+                card.onclick = () => selectPart(idx);
+                card.className = `p-3 rounded-xl border cursor-pointer transition ${
+                    isSelected
+                        ? 'bg-sky-500/15 border-sky-400 shadow-lg shadow-sky-500/10'
+                        : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'
+                }`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-950 text-sky-300 border border-slate-700">${part.code || 'P-0' + (idx + 1)}</span>
+                        <span class="text-[10px] font-mono text-slate-400 uppercase">${(part.material || 'alloy').replace('_', ' ')}</span>
+                    </div>
+                    <h4 class="text-xs font-bold text-white mt-1.5">${part.name}</h4>
+                    <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">${part.function}</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        window.loadPreset = function(key) {
+            const preset = PATENT_PRESETS[key];
+            if (!preset) return;
+            if (key === 'water') {
+                document.getElementById('input-problem').value = 'Arid desert regions suffer from severe freshwater scarcity where relative humidity drops below 18%, rendering conventional Peltier dew-point condensers energy-prohibitive.';
+                document.getElementById('input-solution').value = 'A solar-regenerative Metal-Organic Framework (MOF-303) rotary adsorption drum paired with a thermoelectric vapor compression condenser, titanium heat-pipe recuperator, and UV-C mineralized collection sump.';
+            } else if (key === 'turbine') {
+                document.getElementById('input-problem').value = 'Distributed industrial waste-heat recovery requires compact megawatt-class generators without bulky steam boilers or high-maintenance oil bearings.';
+                document.getElementById('input-solution').value = 'A closed-loop supercritical CO2 radial-inflow micro-turbine levitated on active homopolar magnetic bearings with a coaxial Halbach permanent-magnet alternator.';
+            } else if (key === 'acoustic') {
+                document.getElementById('input-problem').value = 'Pharmaceutical crystallization and reactive fluid synthesis suffer from container-wall nucleation contamination during terrestrial processing.';
+                document.getElementById('input-solution').value = 'An opposing hemispherical phased array of 40 kHz ultrasonic transducers generating a Bessel-beam acoustic vortex trap with laser interferometry monitoring.';
+            }
+            renderPatentAssembly(preset);
+            showToast(`Loaded Preset: ${preset.title}`);
+        };
+
+        // =========================================================================
+        // 5. AI PATENT GENERATION ENGINE (GEMINI, GROQ, OPENAI + SMART DEMO)
+        // =========================================================================
+        window.generatePatentArchitecture = async function() {
+            const problem = document.getElementById('input-problem').value.trim();
+            const solution = document.getElementById('input-solution').value.trim();
+
+            if (!problem || !solution) {
+                showToast('Please enter both a technical problem and a proposed invention.');
+                return;
+            }
+
+            const provider = APP_STATE.provider;
+            const loader = document.getElementById('synthesis-loader');
+            const loaderSub = document.getElementById('loader-subtitle');
+            loader.classList.remove('hidden');
+
+            try {
+                if (provider === 'demo') {
+                    loaderSub.textContent = 'Synthesizing procedural CAD geometry via Built-in Smart Engine...';
+                    await new Promise(r => setTimeout(r, 650));
+                    const customSpec = buildProceduralPatentFromText(problem, solution);
+                    renderPatentAssembly(customSpec);
+                    showToast('Generated Patent Architecture & 3D WebGL Model!');
+                    return;
+                }
+
+                const apiKey = APP_STATE.keys[provider];
+                if (!apiKey) {
+                    loader.classList.add('hidden');
+                    showToast(`Missing ${provider.toUpperCase()} API key. Opening Key Vault...`);
+                    openApiModal();
+                    return;
+                }
+
+                const model = APP_STATE.selectedModels[provider] || DEFAULT_MODELS[provider];
+                loaderSub.textContent = `Querying ${provider.toUpperCase()} (${model}) for 3D CAD & Patent Claims...`;
+
+                const systemPrompt = `You are a Principal Patent Attorney and Senior 3D CAD Systems Architect.
+Given an engineering problem and proposed invention, output ONLY valid raw JSON (no markdown fences) matching this exact schema:
+{
+  "docket": "US-2026-XXXXX-A1",
+  "title": "Formal Patent Title",
+  "abstract": "Concise 2-3 sentence patent abstract.",
+  "claims": ["Claim 1...", "Claim 2...", "Claim 3...", "Claim 4..."],
+  "parts": [
+    {
+      "code": "P-01",
+      "name": "Component Name",
+      "material": "brushed_titanium | dark_alloy | copper_coil | optical_glass | emissive_cyan | emissive_amber",
+      "shape": "cylinder | dome | sphere | torus | box | cone",
+      "dims": [radiusOrWidth, heightOrTube, depthOrSegments],
+      "basePos": [0, yOffsetBetweenMinus1.5And2.2, 0],
+      "explodeVec": [xExplode, yExplode, zExplode],
+      "anim": "none | spin_y | pulse | float",
+      "function": "Engineering function of this sub-assembly."
+    }
+  ]
+}
+Include 5 to 6 stacked/coaxial 3D parts centered near x=0, z=0 with distinct y basePos values so they form a coherent machine when explodedFactor=0 and separate cleanly when explodedFactor=1.`;
+
+                const userPrompt = `PROBLEM:\n${problem}\n\nPROPOSED SOLUTION:\n${solution}`;
+                let rawText = '';
+
+                if (provider === 'gemini') {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }],
+                            generationConfig: { temperature: 0.35, responseMimeType: 'application/json' }
+                        })
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.error?.message || `Gemini HTTP ${res.status}`);
+                    }
+                    const data = await res.json();
+                    rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                } else if (provider === 'groq') {
+                    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`
+                        },
+                        body: JSON.stringify({
+                            model,
+                            temperature: 0.35,
+                            messages: [
+                                { role: 'system', content: systemPrompt },
+                                { role: 'user', content: userPrompt }
+                            ]
+                        })
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.error?.message || `Groq HTTP ${res.status}`);
+                    }
+                    const data = await res.json();
+                    rawText = data.choices?.[0]?.message?.content || '';
+                } else if (provider === 'openai') {
+                    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`
+                        },
+                        body: JSON.stringify({
+                            model,
+                            temperature: 0.35,
+                            messages: [
+                                { role: 'system', content: systemPrompt },
+                                { role: 'user', content: userPrompt }
+                            ]
+                        })
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.error?.message || `OpenAI HTTP ${res.status}`);
+                    }
+                    const data = await res.json();
+                    rawText = data.choices?.[0]?.message?.content || '';
+                }
+
+                const cleaned = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+                const parsed = JSON.parse(cleaned);
+                if (!parsed.parts || !Array.isArray(parsed.parts) || parsed.parts.length === 0) {
+                    throw new Error('AI returned incomplete 3D assembly parts.');
+                }
+
+                renderPatentAssembly(parsed);
+                showToast(`Synthesized via ${provider.toUpperCase()} (${model})!`);
+            } catch (err) {
+                console.error(err);
+                showToast(`Synthesis Error: ${err.message}`);
+            } finally {
+                loader.classList.add('hidden');
+            }
+        };
+
+        function buildProceduralPatentFromText(problem, solution) {
+            const words = solution.split(/\s+/).filter(w => w.length > 4);
+            const titleKeyword = words.slice(0, 3).map(w => w.replace(/[^a-zA-Z0-9-]/g, '')).join(' ') || 'Adaptive Apparatus';
+            return {
+                docket: `US-2026-${Math.floor(10000 + Math.random() * 89999)}-A1`,
+                title: `Integrated ${titleKeyword} & Closed-Loop Control Assembly`,
+                abstract: `A novel engineering apparatus addressing ${problem.slice(0, 110).toLowerCase()} by implementing ${solution.slice(0, 140).toLowerCase()}.`,
+                claims: [
+                    `An apparatus configured to resolve ${problem.slice(0, 90).toLowerCase()}, comprising a primary containment housing and a coaxial active processing core.`,
+                    `The apparatus of claim 1, wherein the active processing core executes ${solution.slice(0, 100).toLowerCase()}.`,
+                    `The apparatus of claim 2, further comprising an electromagnetic telemetry ring and a thermally stabilized structural base.`
+                ],
+                parts: [
+                    { code: 'P-01', name: 'Upper Optical Containment Shroud', material: 'optical_glass', shape: 'dome', dims: [2.0, 1.0, 2.0], basePos: [0, 1.9, 0], explodeVec: [0, 1.6, 0], anim: 'none', function: 'Environmental isolation dome permitting optical and thermal telemetry.' },
+                    { code: 'P-02', name: 'Primary Active Rotor / Reaction Stage', material: 'brushed_titanium', shape: 'cylinder', dims: [1.45, 0.7, 1.45], basePos: [0, 0.95, 0], explodeVec: [0, 0.8, 0], anim: 'spin_y', function: `Core mechanical stage implementing ${words[0] || 'primary'} transformation.` },
+                    { code: 'P-03', name: 'Inductive Field & Sensor Ring', material: 'emissive_cyan', shape: 'torus', dims: [1.65, 0.14, 32], basePos: [0, 0.35, 0], explodeVec: [1.4, 0.2, 0], anim: 'pulse', function: 'Real-time closed-loop phase excitation and feedback ring.' },
+                    { code: 'P-04', name: 'High-Density Copper Winding Core', material: 'copper_coil', shape: 'cylinder', dims: [1.35, 0.65, 1.35], basePos: [0, -0.35, 0], explodeVec: [0, -0.5, 0], anim: 'none', function: 'High-efficiency electromagnetic power coupling module.' },
+                    { code: 'P-05', name: 'Anodized Structural Chassis & Base', material: 'dark_alloy', shape: 'cylinder', dims: [1.95, 0.6, 1.95], basePos: [0, -1.2, 0], explodeVec: [0, -1.3, 0], anim: 'none', function: 'Vibration-damped mounting platform and power distribution manifold.' }
+                ]
+            };
+        }
+
+        // =========================================================================
+        // 6. 3D CAD (.GLB / .STL) & PATENT SPECIFICATION (.MD) EXPORTERS
+        // =========================================================================
+        window.toggleExportDropdown = function() {
+            const menu = document.getElementById('export-dropdown');
+            menu.classList.toggle('hidden');
+        };
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('export-dropdown');
+            const btn = document.getElementById('btn-export-menu');
+            if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        window.exportGLB = function() {
+            document.getElementById('export-dropdown').classList.add('hidden');
+            if (!assemblyGroup || assemblyGroup.children.length === 0) {
+                showToast('No 3D assembly loaded to export.');
+                return;
+            }
+            showToast('Compiling binary .GLB 3D scene...');
+            const exporter = new GLTFExporter();
+            exporter.parse(
+                assemblyGroup,
+                (result) => {
+                    const blob = new Blob([result], { type: 'model/gltf-binary' });
+                    const slug = (APP_STATE.currentPatentData?.docket || 'patent_model').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                    triggerBlobDownload(blob, `${slug}_3d.glb`);
+                    showToast('Exported 3D PBR Scene (.GLB)!');
+                },
+                (err) => {
+                    showToast(`GLB Export Error: ${err.message}`);
+                },
+                { binary: true }
+            );
+        };
+
+        window.exportSTL = function() {
+            document.getElementById('export-dropdown').classList.add('hidden');
+            if (!assemblyGroup || assemblyGroup.children.length === 0) {
+                showToast('No 3D assembly loaded to export.');
+                return;
+            }
+            try {
+                const exporter = new STLExporter();
+                const result = exporter.parse(assemblyGroup, { binary: true });
+                const blob = new Blob([result], { type: 'application/octet-stream' });
+                const slug = (APP_STATE.currentPatentData?.docket || 'patent_model').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                triggerBlobDownload(blob, `${slug}_prototype.stl`);
+                showToast('Exported 3D-Printable Mesh (.STL)!');
+            } catch (err) {
+                showToast(`STL Export Error: ${err.message}`);
+            }
+        };
+
+        window.exportPatentMarkdown = function() {
+            document.getElementById('export-dropdown').classList.add('hidden');
+            const data = APP_STATE.currentPatentData;
+            if (!data) return;
+
+            const problem = document.getElementById('input-problem').value.trim();
+            const solution = document.getElementById('input-solution').value.trim();
+
+            const bomRows = (data.parts || [])
+                .map((p, i) => `| ${p.code || 'P-0' + (i + 1)} | **${p.name}** | \`${p.material}\` | ${p.function} |`)
+                .join('\n');
+
+            const claimsMd = (data.claims || [])
+                .map((c, i) => `${i + 1}. ${c}`)
+                .join('\n\n');
+
+            const md = `# PATENT DISCLOSURE SPECIFICATION
+**Docket Number:** ${data.docket || 'US-2026-DRAFT'}  
+**Title of Invention:** ${data.title}  
+**Generated Date:** ${new Date().toISOString().split('T')[0]}  
+
+---
+
+## 1. Abstract
+${data.abstract}
+
+## 2. Technical Problem & Background
+${problem}
+
+## 3. Summary of the Invention
+${solution}
+
+## 4. Architectural Bill of Materials (BOM)
+| Part ID | Sub-Assembly Name | Material Spec | Engineering Function |
+| :--- | :--- | :--- | :--- |
+${bomRows}
+
+## 5. Patent Claims
+${claimsMd}
+`;
+            const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+            const slug = (data.docket || 'patent_spec').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            triggerBlobDownload(blob, `${slug}_specification.md`);
+            showToast('Exported Patent Specification (.MD)!');
+        };
+
+        // =========================================================================
+        // 7. NOVEMBER 2026 MODEL DISCOVERY, FREE-TIER FILTER & HEALTH CHECKER
+        // =========================================================================
+        function classifyModelTier(provider, modelId) {
+            const id = modelId.toLowerCase();
+            if (provider === 'gemini') {
+                if (id.includes('hydrogen') || id.includes('flash-lite') || id.includes('gemma')) {
+                    return { isFreeFriendly: true, tierLabel: 'FREE TIER // ULTRA-FAST' };
+                }
+                if (id.includes('flash')) {
+                    return { isFreeFriendly: true, tierLabel: 'FREE TIER // RECOMMENDED' };
+                }
+                if (id.includes('neon') || id.includes('gemini-4') || id.includes('pro')) {
+                    return { isFreeFriendly: false, tierLabel: 'FLAGSHIP / PRO TIER' };
+                }
+                return { isFreeFriendly: false, tierLabel: 'PRO / HIGH-QUOTA' };
+            }
+            if (provider === 'groq') {
+                if (id.includes('8b') || id.includes('instant') || id.includes('gemma')) {
+                    return { isFreeFriendly: true, tierLabel: 'FREE TIER // INSTANT' };
+                }
+                if (id.includes('20b') || id.includes('27b') || id.includes('70b') || id.includes('120b') || id.includes('gpt-oss') || id.includes('qwen') || id.includes('llama') || id.includes('deepseek') || id.includes('mistral')) {
+                    return { isFreeFriendly: true, tierLabel: 'FREE TIER // HIGH-CAP' };
+                }
+                return { isFreeFriendly: true, tierLabel: 'FREE TIER' };
+            }
+            if (provider === 'openai') {
+                if (id.includes('mini') || id.includes('nano')) {
+                    return { isFreeFriendly: true, tierLabel: 'LIGHTWEIGHT // LOW-COST' };
+                }
+                return { isFreeFriendly: false, tierLabel: 'FLAGSHIP / REASONING' };
+            }
+            return { isFreeFriendly: true, tierLabel: 'STANDARD' };
+        }
+
+        window.discoverAndVerifyProvider = async function(provider, autoTestTop = true) {
+            const keyInput = document.getElementById(`key-${provider}`);
+            const apiKey = keyInput ? keyInput.value.trim() : APP_STATE.keys[provider];
+
+            if (!apiKey) {
+                showToast(`Please enter your ${provider.toUpperCase()} API key first.`);
+                return;
+            }
+
+            APP_STATE.keys[provider] = apiKey;
+            VAULT_STORAGE.setKey(provider, apiKey);
+            APP_STATE.activeDiscoveryProvider = provider;
+            document.getElementById('modal-provider-select').value = provider;
+
+            const statusText = document.getElementById('discovery-status-text');
+            statusText.textContent = `Fetching available models from ${provider.toUpperCase()} API...`;
+
+            try {
+                let extracted = [];
+
+                if (provider === 'gemini') {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.error?.message || `HTTP ${res.status} - Invalid Gemini Key`);
+                    }
+                    const data = await res.json();
+                    extracted = (data.models || [])
+                        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                        .map(m => m.name.replace(/^models\//, ''))
+                        .filter(id => {
+                            const low = id.toLowerCase();
+                            const isExcluded = low.includes('embedding') || low.includes('imagen') || low.includes('nano-banana') || low.includes('omni') || low.includes('veo') || low.includes('live') || low.includes('tts') || low.includes('transcribe') || low.includes('robotics') || low.includes('decision') || low.includes('aqa') || low.includes('2.5') || low.includes('2.0');
+                            return !isExcluded;
+                        })
+                        .map(id => {
+                            const tier = classifyModelTier('gemini', id);
+                            return { id, provider: 'gemini', isFreeFriendly: tier.isFreeFriendly, tierLabel: tier.tierLabel, status: 'untested', latencyMs: null, errorMsg: '' };
+                        });
+                } else if (provider === 'groq') {
+                    const res = await fetch('https://api.groq.com/openai/v1/models', {
+                        headers: { 'Authorization': `Bearer ${apiKey}` }
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.error?.message || `HTTP ${res.status} - Invalid Groq Key`);
+                    }
+                    const data = await res.json();
+                    extracted = (data.data || [])
+                        .map(m => m.id)
+                        .filter(id => {
+                            const low = id.toLowerCase();
+                            return !low.includes('whisper') && !low.includes('orpheus') && !low.includes('tts') && !low.includes('prompt-guard') && !low.includes('safeguard') && !low.includes('guard');
+                        })
+                        .map(id => {
+                            const tier = classifyModelTier('groq', id);
+                            return { id, provider: 'groq', isFreeFriendly: tier.isFreeFriendly, tierLabel: tier.tierLabel, status: 'untested', latencyMs: null, errorMsg: '' };
+                        });
+                } else if (provider === 'openai') {
+                    const res = await fetch('https://api.openai.com/v1/models', {
+                        headers: { 'Authorization': `Bearer ${apiKey}` }
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.error?.message || `HTTP ${res.status} - Invalid OpenAI Key`);
+                    }
+                    const data = await res.json();
+                    extracted = (data.data || [])
+                        .map(m => m.id)
+                        .filter(id => {
+                            const low = id.toLowerCase();
+                            const isChatPrefix = low.startsWith('gpt-') || low.startsWith('o1') || low.startsWith('o3') || low.startsWith('o4') || low.startsWith('chatgpt-');
+                            const isExcluded = low.includes('audio') || low.includes('realtime') || low.includes('tts') || low.includes('transcribe') || low.includes('image') || low.includes('embedding') || low.includes('search') || low.includes('instruct');
+                            return isChatPrefix && !isExcluded;
+                        })
+                        .sort((a, b) => b.localeCompare(a))
+                        .map(id => {
+                            const tier = classifyModelTier('openai', id);
+                            return { id, provider: 'openai', isFreeFriendly: tier.isFreeFriendly, tierLabel: tier.tierLabel, status: 'untested', latencyMs: null, errorMsg: '' };
+                        });
+                }
+
+                extracted.sort((a, b) => (b.isFreeFriendly ? 1 : 0) - (a.isFreeFriendly ? 1 : 0));
+
+                APP_STATE.discoveredModels[provider] = extracted;
+                localStorage.setItem('aether_discovered_models', JSON.stringify(APP_STATE.discoveredModels));
+
+                statusText.textContent = `Extracted ${extracted.length} chat-capable models from ${provider.toUpperCase()}. Running health pings...`;
+                renderDiscoveredModelsList();
+
+                if (autoTestTop && extracted.length > 0) {
+                    const candidates = extracted.slice(0, 4);
+                    await Promise.all(candidates.map(m => pingSingleModel(provider, m.id, false)));
+                    renderDiscoveredModelsList();
+
+                    const workingModels = APP_STATE.discoveredModels[provider]
+                        .filter(m => m.status === 'working')
+                        .sort((a, b) => (a.latencyMs || 9999) - (b.latencyMs || 9999));
+
+                    if (workingModels.length > 0) {
+                        selectModelForProvider(provider, workingModels[0].id, false);
+                        statusText.textContent = `Verified ${workingModels.length} working models on ${provider.toUpperCase()}. Fastest: ${workingModels[0].id} (${workingModels[0].latencyMs}ms)`;
+                    } else {
+                        statusText.textContent = `Extracted ${extracted.length} models, but initial pings reported quota or access limits.`;
+                    }
+                }
+            } catch (err) {
+                statusText.textContent = `Discovery Error (${provider.toUpperCase()}): ${err.message}`;
+                showToast(`${provider.toUpperCase()} Error: ${err.message}`);
+            }
+        };
+
+        window.pingSingleModel = async function(provider, modelId, shouldRender = true) {
+            const apiKey = APP_STATE.keys[provider];
+            const list = APP_STATE.discoveredModels[provider] || [];
+            const item = list.find(m => m.id === modelId);
+            if (!item || !apiKey) return;
+
+            item.status = 'testing';
+            if (shouldRender) renderDiscoveredModelsList();
+
+            const t0 = performance.now();
+            try {
+                let res;
+                if (provider === 'gemini') {
+                    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: 'hi' }] }],
+                            generationConfig: { maxOutputTokens: 5 }
+                        })
+                    });
+                } else {
+                    const endpoint = provider === 'groq'
+                        ? 'https://api.groq.com/openai/v1/chat/completions'
+                        : 'https://api.openai.com/v1/chat/completions';
+                    res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`
+                        },
+                        body: JSON.stringify({
+                            model: modelId,
+                            messages: [{ role: 'user', content: 'hi' }],
+                            max_tokens: 5
+                        })
+                    });
+                }
+
+                const latency = Math.round(performance.now() - t0);
+                if (res.ok) {
+                    item.status = 'working';
+                    item.latencyMs = latency;
+                    item.errorMsg = '';
+                } else {
+                    const errData = await res.json().catch(() => ({}));
+                    const msg = errData.error?.message || `HTTP ${res.status}`;
+                    item.status = res.status === 429 ? 'quota' : 'denied';
+                    item.latencyMs = latency;
+                    item.errorMsg = msg;
+                }
+            } catch (err) {
+                item.status = 'denied';
+                item.errorMsg = err.message;
+            }
+
+            localStorage.setItem('aether_discovered_models', JSON.stringify(APP_STATE.discoveredModels));
+            if (shouldRender) renderDiscoveredModelsList();
+        };
+
+        window.testAllVisibleModels = async function() {
+            const provider = APP_STATE.activeDiscoveryProvider;
+            const visible = getFilteredModelsForProvider(provider).slice(0, 8);
+            if (visible.length === 0) {
+                showToast('No models listed to test. Click "Discover & Verify" first.');
+                return;
+            }
+            document.getElementById('discovery-status-text').textContent = `Running live 1-token ping check on ${visible.length} ${provider.toUpperCase()} models...`;
+            await Promise.all(visible.map(m => pingSingleModel(provider, m.id, false)));
+            renderDiscoveredModelsList();
+            const okCount = visible.filter(m => m.status === 'working').length;
+            document.getElementById('discovery-status-text').textContent = `Ping check complete: ${okCount}/${visible.length} models confirmed working.`;
+        };
+
+        function getFilteredModelsForProvider(provider) {
+            const all = APP_STATE.discoveredModels[provider] || [];
+            const freeOnly = document.getElementById('filter-free-only')?.checked;
+            const workingOnly = document.getElementById('filter-working-only')?.checked;
+
+            return all.filter(m => {
+                if (freeOnly && !m.isFreeFriendly) return false;
+                if (workingOnly && m.status !== 'working') return false;
+                return true;
+            });
+        }
+
+        window.renderDiscoveredModelsList = function() {
+            const provider = APP_STATE.activeDiscoveryProvider;
+            const container = document.getElementById('discovered-models-list');
+            const badge = document.getElementById('discovery-count-badge');
+            const filtered = getFilteredModelsForProvider(provider);
+
+            badge.textContent = `${filtered.length} models (${provider.toUpperCase()})`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
+                        <p class="text-xs font-medium text-slate-400">No matching models for ${provider.toUpperCase()}</p>
+                        <p class="text-[11px] mt-1">Click "Discover & Verify" next to your API key or uncheck filters above.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const selectedId = APP_STATE.selectedModels[provider];
+            container.innerHTML = '';
+
+            filtered.forEach(m => {
+                const isSelected = selectedId === m.id;
+                let statusBadge = `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400">UNTESTED</span>`;
+                if (m.status === 'testing') {
+                    statusBadge = `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 animate-pulse">PINGING...</span>`;
+                } else if (m.status === 'working') {
+                    statusBadge = `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">WORKING (${m.latencyMs}ms)</span>`;
+                } else if (m.status === 'quota') {
+                    statusBadge = `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">QUOTA / RATE LIMIT</span>`;
+                } else if (m.status === 'denied') {
+                    statusBadge = `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-400/30">ACCESS DENIED</span>`;
+                }
+
+                const row = document.createElement('div');
+                row.className = `p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 transition ${
+                    isSelected ? 'bg-sky-500/15 border-sky-400/70' : 'bg-slate-900/90 border-slate-800 hover:border-slate-700'
+                }`;
+
+                row.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-mono font-semibold text-white truncate">${m.id}</span>
+                            ${isSelected ? '<span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-sky-400 text-slate-950 font-bold">ACTIVE</span>' : ''}
+                        </div>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-[10px] font-mono text-slate-400">${m.tierLabel}</span>
+                            ${m.errorMsg ? `<span class="text-[10px] text-rose-400 truncate max-w-[200px]" title="${m.errorMsg}">• ${m.errorMsg}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        ${statusBadge}
+                        <button onclick="pingSingleModel('${provider}', '${m.id}', true)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-300 border border-slate-700 transition">Ping</button>
+                        <button onclick="selectModelForProvider('${provider}', '${m.id}', true)" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-[10px] font-semibold text-sky-300 border border-sky-400/40 transition">Use</button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        };
+
+        window.selectModelForProvider = function(provider, modelId, notify = true) {
+            APP_STATE.provider = provider;
+            APP_STATE.selectedModels[provider] = modelId;
+            localStorage.setItem('aether_provider', provider);
+            localStorage.setItem('aether_selected_models', JSON.stringify(APP_STATE.selectedModels));
+
+            document.getElementById('modal-provider-select').value = provider;
+            updateProviderBadgeUI();
+            renderDiscoveredModelsList();
+            if (notify) {
+                showToast(`Selected ${provider.toUpperCase()} model: ${modelId}`);
+            }
+        };
+
+        window.scanAllConfiguredProviders = async function() {
+            ['gemini', 'groq', 'openai'].forEach(p => {
+                const val = document.getElementById(`key-${p}`).value.trim();
+                if (val) {
+                    APP_STATE.keys[p] = val;
+                    VAULT_STORAGE.setKey(p, val);
+                }
+            });
+
+            const configured = ['gemini', 'groq', 'openai'].filter(p => Boolean(APP_STATE.keys[p]));
+            if (configured.length === 0) {
+                showToast('Enter at least one API key (Gemini, Groq, or OpenAI) to scan.');
+                return;
+            }
+
+            for (const p of configured) {
+                await discoverAndVerifyProvider(p, true);
+            }
+            showToast(`Scanned ${configured.length} configured provider(s).`);
+        };
+
+        window.setStorageMode = function(mode) {
+            APP_STATE.storageMode = mode === 'local' ? 'local' : 'session';
+            localStorage.setItem('aether_storage_mode', APP_STATE.storageMode);
+
+            ['gemini', 'groq', 'openai'].forEach(p => {
+                const inputEl = document.getElementById(`key-${p}`);
+                const currentVal = inputEl ? inputEl.value.trim() : APP_STATE.keys[p];
+                APP_STATE.keys[p] = currentVal;
+                VAULT_STORAGE.setKey(p, currentVal);
+            });
+
+            updateStorageModeUI();
+            showToast(APP_STATE.storageMode === 'session'
+                ? 'Storage: Session Only (keys wipe on tab close)'
+                : 'Storage: Remember Keys (saved in localStorage)');
+        };
+
+        function updateStorageModeUI() {
+            const isSession = APP_STATE.storageMode === 'session';
+            const badge = document.getElementById('storage-mode-badge');
+            const btnSession = document.getElementById('btn-storage-session');
+            const btnLocal = document.getElementById('btn-storage-local');
+            const desc = document.getElementById('storage-mode-desc');
+
+            if (!badge || !btnSession || !btnLocal || !desc) return;
+
+            if (isSession) {
+                badge.textContent = 'SESSION ONLY';
+                badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+                btnSession.className = 'py-1.5 px-2 rounded-md text-[11px] font-semibold transition bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+                btnLocal.className = 'py-1.5 px-2 rounded-md text-[11px] font-semibold transition text-slate-400 hover:text-white border border-transparent';
+                desc.innerHTML = 'Safe default: Keys stay in <code class="text-emerald-300">sessionStorage</code> and wipe automatically when you close this browser tab.';
+            } else {
+                badge.textContent = 'LOCAL STORAGE';
+                badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30';
+                btnLocal.className = 'py-1.5 px-2 rounded-md text-[11px] font-semibold transition bg-amber-500/20 text-amber-300 border border-amber-400/40';
+                btnSession.className = 'py-1.5 px-2 rounded-md text-[11px] font-semibold transition text-slate-400 hover:text-white border border-transparent';
+                desc.innerHTML = 'Persistent mode: Keys remain saved in <code class="text-amber-300">localStorage</code> across browser restarts until cleared.';
+            }
+        }
+
+        window.onModalProviderChange = function(val) {
+            APP_STATE.provider = val;
+            if (val !== 'demo') {
+                APP_STATE.activeDiscoveryProvider = val;
+                renderDiscoveredModelsList();
+            }
+            updateProviderBadgeUI();
+        };
+
+        window.syncProviderFromSelect = function(val) {
+            APP_STATE.provider = val;
+            localStorage.setItem('aether_provider', val);
+            updateProviderBadgeUI();
+            if (val !== 'demo' && !APP_STATE.keys[val]) {
+                showToast(`Enter your ${val.toUpperCase()} API key to activate.`);
+                openApiModal();
+            }
+        };
+
+        window.syncSelectedModel = function(modelId) {
+            if (APP_STATE.provider !== 'demo') {
+                APP_STATE.selectedModels[APP_STATE.provider] = modelId;
+                localStorage.setItem('aether_selected_models', JSON.stringify(APP_STATE.selectedModels));
+                updateProviderBadgeUI();
+            }
+        };
+
+        function updateProviderBadgeUI() {
+            const p = APP_STATE.provider;
+            const quickProvider = document.getElementById('quick-provider-select');
+            const quickModelWrapper = document.getElementById('quick-model-wrapper');
+            const quickModelSelect = document.getElementById('quick-model-select');
+            const headerLabel = document.getElementById('header-provider-label');
+            const modalActiveLabel = document.getElementById('modal-active-model-label');
+
+            if (quickProvider) quickProvider.value = p;
+
+            if (p === 'demo') {
+                quickModelWrapper.classList.add('hidden');
+                headerLabel.textContent = 'Smart CAD Engine';
+                if (modalActiveLabel) modalActiveLabel.textContent = 'Built-in CAD Engine';
+            } else {
+                quickModelWrapper.classList.remove('hidden');
+                const activeModel = APP_STATE.selectedModels[p] || DEFAULT_MODELS[p];
+                headerLabel.textContent = `${p.toUpperCase()} • ${activeModel}`;
+                if (modalActiveLabel) modalActiveLabel.textContent = `${p.toUpperCase()} // ${activeModel}`;
+
+                const discovered = APP_STATE.discoveredModels[p] || [];
+                const options = discovered.length > 0
+                    ? discovered.map(m => m.id)
+                    : [DEFAULT_MODELS[p]];
+                if (!options.includes(activeModel)) options.unshift(activeModel);
+
+                quickModelSelect.innerHTML = options
+                    .map(id => `<option value="${id}" ${id === activeModel ? 'selected' : ''}>${id}</option>`)
+                    .join('');
+            }
+        }
+
+        window.openApiModal = function() {
+            document.getElementById('modal-provider-select').value = APP_STATE.provider;
+            document.getElementById('key-gemini').value = APP_STATE.keys.gemini;
+            document.getElementById('key-groq').value = APP_STATE.keys.groq;
+            document.getElementById('key-openai').value = APP_STATE.keys.openai;
+            if (APP_STATE.provider !== 'demo') {
+                APP_STATE.activeDiscoveryProvider = APP_STATE.provider;
+            }
+            updateStorageModeUI();
+            renderDiscoveredModelsList();
+            updateProviderBadgeUI();
+            const modal = document.getElementById('api-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeApiModal = function() {
+            const modal = document.getElementById('api-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.saveApiSettings = function() {
+            APP_STATE.provider = document.getElementById('modal-provider-select').value;
+            APP_STATE.keys.gemini = document.getElementById('key-gemini').value.trim();
+            APP_STATE.keys.groq = document.getElementById('key-groq').value.trim();
+            APP_STATE.keys.openai = document.getElementById('key-openai').value.trim();
+
+            localStorage.setItem('aether_provider', APP_STATE.provider);
+            VAULT_STORAGE.setKey('gemini', APP_STATE.keys.gemini);
+            VAULT_STORAGE.setKey('groq', APP_STATE.keys.groq);
+            VAULT_STORAGE.setKey('openai', APP_STATE.keys.openai);
+
+            updateProviderBadgeUI();
+            closeApiModal();
+            const activeModel = APP_STATE.provider === 'demo' ? 'Built-in CAD' : (APP_STATE.selectedModels[APP_STATE.provider] || DEFAULT_MODELS[APP_STATE.provider]);
+            const storageTag = APP_STATE.storageMode === 'session' ? 'Session' : 'Local';
+            showToast(`Engine: ${APP_STATE.provider.toUpperCase()} (${activeModel}) • ${storageTag} Vault`);
+        };
+
+        window.clearApiKeys = function() {
+            APP_STATE.keys = { gemini: '', groq: '', openai: '' };
+            APP_STATE.provider = 'demo';
+            APP_STATE.discoveredModels = { gemini: [], groq: [], openai: [] };
+            VAULT_STORAGE.clearAllKeys();
+            localStorage.removeItem('aether_discovered_models');
+            localStorage.setItem('aether_provider', 'demo');
+            document.getElementById('key-gemini').value = '';
+            document.getElementById('key-groq').value = '';
+            document.getElementById('key-openai').value = '';
+            document.getElementById('modal-provider-select').value = 'demo';
+            renderDiscoveredModelsList();
+            updateProviderBadgeUI();
+            showToast('Cleared all API keys from session & local storage.');
+        };
+
+        let toastTimer = null;
+        window.showToast = function(msg) {
+            const banner = document.getElementById('toast-banner');
+            document.getElementById('toast-message').textContent = msg;
+            banner.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                banner.classList.add('opacity-0', 'translate-y-2');
+            }, 3400);
+        };
+
+        // =========================================================================
+        // 8. INITIALIZE STUDIO ON LOAD
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initThreeJS();
+            updateStorageModeUI();
+            updateProviderBadgeUI();
+            renderPatentAssembly(PATENT_PRESETS.water);
+        });
+    </script>
+</body>
+</html>
